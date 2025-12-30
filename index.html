@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pink Boutique Final - ပုံပေါ်ဗားရှင်း</title>
+    <style>
+        :root { --pink-bg: #fff0f6; --pink-main: #ff85c0; --pink-dark: #eb2f96; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--pink-bg); padding: 15px; margin: 0; color: #444; }
+        .container { max-width: 500px; margin: auto; }
+        .card { background: white; padding: 20px; border-radius: 20px; margin-bottom: 20px; box-shadow: 0 5px 15px rgba(235,47,150,0.1); border: 1px solid #ffadd2; }
+        h2 { color: var(--pink-dark); text-align: center; margin-top: 0; font-size: 1.2rem; }
+        
+        .image-box { border: 2px dashed var(--pink-main); border-radius: 15px; padding: 15px; text-align: center; margin: 10px 0; background: #fff9fb; cursor: pointer; }
+        #previewImg { width: 100%; max-height: 150px; object-fit: contain; display: none; border-radius: 10px; margin-bottom: 10px; }
+        
+        input { width: 92%; padding: 12px; margin: 8px 0; border-radius: 12px; border: 1px solid #ffadd2; outline: none; box-sizing: border-box; font-size: 16px; }
+        .btn { width: 100%; padding: 15px; border: none; border-radius: 12px; font-weight: bold; cursor: pointer; margin-top: 10px; font-size: 16px; }
+        .btn-add { background: var(--pink-main); color: white; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { padding: 12px 8px; border-bottom: 1px solid #fff0f6; text-align: left; vertical-align: middle; }
+        .item-img-display { width: 70px; height: 70px; border-radius: 12px; object-fit: cover; border: 1px solid #ffadd2; display: block; }
+        
+        .sell-input { width: 60px !important; padding: 8px !important; margin: 5px 0 !important; display: block; border-radius: 8px; border: 1px solid #ddd; }
+        .btn-sell { background: #3498db; color: white; border: none; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%; }
+        .btn-del { background: #ff4d4f; color: white; border: none; padding: 8px; border-radius: 8px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="card">
+        <h2>🌸 စာရင်းသွင်းရန်</h2>
+        <input type="text" id="itemName" placeholder="အကျီအမည်">
+        <div class="image-box" onclick="document.getElementById('fileIn').click()">
+            < img id="previewImg">
+            <span id="uploadTxt">📸 Gallery မှ ပုံရွေးပါ</span>
+            <input type="file" id="fileIn" accept="image/*" style="display:none" onchange="processFile(event)">
+        </div>
+        <div style="display: flex; gap: 5px;">
+            <input type="number" id="buyP" placeholder="ဝယ်ဈေး">
+            <input type="number" id="sellP" placeholder="ရောင်းဈေး">
+        </div>
+        <input type="number" id="qty" placeholder="အရေအတွက်">
+        <button class="btn btn-add" onclick="saveItem()">ပစ္စည်းထည့်မည် ✨</button>
+    </div>
+
+    <div class="card">
+        <h2>📦 လက်ကျန်စာရင်း</h2>
+        <div style="overflow-x: auto;">
+            <table id="inventoryTable">
+                <thead>
+                    <tr>
+                        <th>ပုံ/အမည်</th>
+                        <th>လက်ကျန်</th>
+                        <th>ရောင်းရန်</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="inventoryBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2 style="color:#3498db">🕒 အရောင်းမှတ်တမ်း</h2>
+        <div style="overflow-x: auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>အချိန်/အမည်</th>
+                        <th>ခုရေ</th>
+                        <th>အမြတ်</th>
+                    </tr>
+                </thead>
+                <tbody id="salesBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    let base64Image = "";
+
+    function processFile(event) {
+        const file = event.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.src = e.target.result;
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    const maxW = 300;
+                    const scale = maxW / img.width;
+                    canvas.width = maxW;
+                    canvas.height = img.height * scale;
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    base64Image = canvas.toDataURL('image/jpeg', 0.6);
+                    document.getElementById('previewImg').src = base64Image;
+                    document.getElementById('previewImg').style.display = 'block';
+                    document.getElementById('uploadTxt').style.display = 'none';
+                }
+            }
+            reader.readAsDataURL(file);
+        }
+    }
+
+    function saveItem() {
+        const name = document.getElementById('itemName').value;
+        const buy = parseFloat(document.getElementById('buyP').value);
+        const sell = parseFloat(document.getElementById('sellP').value);
+        const qty = parseInt(document.getElementById('qty').value);
+
+        if (!name || isNaN(buy) || isNaN(sell) || isNaN(qty)) return alert("အကုန်ဖြည့်ပါ");
+
+        let items = JSON.parse(localStorage.getItem('boutique_v5')) || [];
+        const idx = items.findIndex(i => i.name === name);
+
+        if (idx > -1) {
+            items[idx].qty += qty;
+            if (base64Image) items[idx].img = base64Image;
+        } else {
+            items.push({ id: Date.now(), name, img: base64Image, buy, sell, qty });
+        }
+
+        localStorage.setItem('boutique_v5', JSON.stringify(items));
+        location.reload();
+    }
+
+    function sellItem(id) {
+        const inputField = document.getElementById('sell-qty-' + id);
+        const num = parseInt(inputField.value);
+
+        if (!num || num <= 0) return alert("အရေအတွက် မှန်အောင်ရိုက်ပါ");
+
+        let items = JSON.parse(localStorage.getItem('boutique_v5')) || [];
+        let logs = JSON.parse(localStorage.getItem('logs_v5')) || [];
+        const idx = items.findIndex(i => i.id === id);
+
+        if (items[idx].qty >= num) {
+            items[idx].qty -= num;
+            const profit = (items[idx].sell - items[idx].buy) * num;
+            const now = new Date();
+            const timeStr = now.toLocaleDateString() + " " + now.getHours() + ":" + (now.getMinutes()<10?'0':'') + now.getMinutes();
+            
+            logs.unshift({ time: timeStr, name: items[idx].name, qty: num, profit: profit });
+            localStorage.setItem('boutique_v5', JSON.stringify(items));
+            localStorage.setItem('logs_v5', JSON.stringify(logs));
+            render();
+        } else { alert("လက်ကျန်မလောက်ပါ"); }
+    }
+
+    function delItem(id) {
+        if (confirm("ဖျက်မှာလား?")) {
+            let items = JSON.parse(localStorage.getItem('boutique_v5')) || [];
+            items = items.filter(i => i.id !== id);
+            localStorage.setItem('boutique_v5', JSON.stringify(items));
+            render();
+        }
+    }
+
+    function render() {
+        const items = JSON.parse(localStorage.getItem('boutique_v5')) || [];
+        const logs = JSON.parse(localStorage.getItem('logs_v5')) || [];
+
+        const invBody = document.getElementById('inventoryBody');
+        invBody.innerHTML = ""; 
+
+        items.forEach(i => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>
+                    < img src="${i.img ? i.img : 'https://via.placeholder.com/70'}" class="item-img-display">
+                    <div style="margin-top:5px"><b>${i.name}</b></div>
+                </td>
+                <td style="color:var(--pink-dark); font-weight:bold; font-size:18px">${i.qty}</td>
+                <td>
+                    <input type="number" id="sell-qty-${i.id}" class="sell-input" value="1">
+                    <button class="btn-sell" onclick="sellItem(${i.id})">ရောင်း</button>
+                </td>
+                <td><button class="btn-del" onclick="delItem(${i.id})">🗑️</button></td>
+            `;
+            invBody.appendChild(tr);
+        });
+
+        const salesBody = document.getElementById('salesBody');
+        salesBody.innerHTML = logs.map(l => `
+            <tr>
+                <td><small>${l.time}</small><br><b>${l.name}</b></td>
+                <td>${l.qty}</td>
+                <td style="color:green; font-weight:bold;">+${l.profit}</td>
+            </tr>
+        `).join('');
+    }
+
+    render();
+</script>
+
+</body>
+</html>
